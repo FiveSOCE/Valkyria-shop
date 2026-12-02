@@ -28,7 +28,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
 
-public final class MiraShopPlugin extends JavaPlugin {
+public class MiraShopPlugin extends JavaPlugin {
     private final DecimalFormat money = new DecimalFormat("0.00");
     private ShopCatalog catalog;
     private EconomyService economy;
@@ -64,7 +64,7 @@ public final class MiraShopPlugin extends JavaPlugin {
 
         getCommand("shop").setExecutor(new ShopCommand(this, catalog, gui));
         getCommand("sellall").setExecutor(new SellAllCommand(this, catalog, transactions));
-        getCommand("mshop").setExecutor(new AdminCommand(this, catalog, adminGui));
+        getCommand("valkyriashop").setExecutor(new AdminCommand(this, catalog, adminGui));
         getServer().getPluginManager().registerEvents(new ShopMenuListener(gui), this);
         getServer().getPluginManager().registerEvents(new SellGuiListener(sellGui), this);
         getServer().getPluginManager().registerEvents(new AdminMenuListener(adminGui), this);
@@ -75,7 +75,7 @@ public final class MiraShopPlugin extends JavaPlugin {
             publishSpawnerPriceCache();
         });
         startWorthWatcher();
-        getLogger().info("MiraShop v" + getPluginMeta().getVersion() + " enabled with " + catalog.sections().size() + " preset sections and " + sales.active().size() + " active sale(s).");
+        getLogger().info("ValkyriaShop v" + getPluginMeta().getVersion() + " enabled with " + catalog.sections().size() + " preset sections and " + sales.active().size() + " active sale(s).");
     }
 
     public void reloadAll() {
@@ -122,7 +122,7 @@ public final class MiraShopPlugin extends JavaPlugin {
             Method getFile = worth.getClass().getMethod("getFile");
             File worthFile = (File) getFile.invoke(worth);
             if (worthFile == null || !worthFile.isFile()) {
-                if (force) getLogger().warning("Essentials worth.yml not found; MiraShop sell prices were not synced.");
+                if (force) getLogger().warning("Essentials worth.yml not found; ValkyriaShop sell prices were not synced.");
                 return;
             }
 
@@ -155,7 +155,7 @@ public final class MiraShopPlugin extends JavaPlugin {
             lastWorthModified = modified;
             materialPrices.rebuild(catalog);
             if (changed > 0 || force) {
-                getLogger().info("Synced " + changed + " MiraShop sell price(s) from Essentials runtime Worth table. "
+                getLogger().info("Synced " + changed + " ValkyriaShop sell price(s) from Essentials runtime Worth table. "
                         + prices.size() + " sellable material(s) loaded.");
             }
         } catch (ReflectiveOperationException ex) {
@@ -172,6 +172,6 @@ public final class MiraShopPlugin extends JavaPlugin {
     }
 
     public String message(String key) { return getConfig().getString("messages." + key, "&cMissing message: " + key); }
-    public void msg(CommandSender sender, String message) { sender.sendMessage(Text.c(getConfig().getString("messages.prefix", "&5[MiraShop] &r") + message)); }
+    public void msg(CommandSender sender, String message) { sender.sendMessage(Text.c(getConfig().getString("messages.prefix", "&5[ValkyriaShop] &r") + message)); }
     public String money(double value) { String symbol = getConfig().getString("currency.symbol", "$"); return symbol + money.format(Math.max(0D, value)); }
 }

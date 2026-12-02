@@ -1,22 +1,24 @@
-name: MiraShop
+name: ValkyriaShop
+provides: [MiraShop]
 version: 0.1.12
-main: com.mira.shop.MiraShopPlugin
+main: com.valkyria.shop.ValkyriaShopPlugin
 api-version: '1.21'
 authors: [FiveS]
-description: GUI economy shop for the Mira plugin ecosystem.
+description: GUI economy shop for the Valkyria plugin ecosystem.
 softdepend: [Vault, Essentials, MiraSpawners, MiraCosmetics]
 commands:
   shop:
-    description: Open or search the Mira shop.
+    description: Open or search the Valkyria shop.
     usage: /shop [section|search <item>]
     permission: mirashop.use
   sellall:
     description: Sell matching items from your inventory.
     usage: /sellall <hand|inventory|material>
     permission: mirashop.sellall
-  mshop:
-    description: MiraShop administration and economy analytics.
-    usage: /mshop [edit|reload|stats|eco|export|setprice|addhand|remove]
+  valkyriashop:
+    aliases: [mshop, mirashop, vshop]
+    description: ValkyriaShop administration and economy analytics.
+    usage: /valkyriashop [edit|reload|stats|eco|export|setprice|addhand|remove]
     permission: mirashop.admin
 permissions:
   mirashop.use:
@@ -31,3 +33,33 @@ permissions:
     default: op
   mirashop.section.*:
     default: true
+
+  valkyriashop.use:
+    default: true
+    children:
+      mirashop.use: true
+
+  valkyriashop.buy:
+    default: true
+    children:
+      mirashop.buy: true
+
+  valkyriashop.sell:
+    default: true
+    children:
+      mirashop.sell: true
+
+  valkyriashop.sellall:
+    default: true
+    children:
+      mirashop.sellall: true
+
+  valkyriashop.admin:
+    default: op
+    children:
+      mirashop.admin: true
+
+  valkyriashop.section.*:
+    default: true
+    children:
+      mirashop.section.*: true

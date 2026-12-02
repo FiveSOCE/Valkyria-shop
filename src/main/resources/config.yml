@@ -1,6 +1,6 @@
 essentials-worth:
-  # Essentials worth.yml is the source of truth for MiraShop SELL prices.
-  # MiraShop checks for file changes at this interval and mirrors matching materials.
+  # Essentials worth.yml is the source of truth for ValkyriaShop SELL prices.
+  # ValkyriaShop checks for file changes at this interval and mirrors matching materials.
   sync-seconds: 30
 
 currency:
@@ -8,7 +8,7 @@ currency:
   decimals: 2
 
 shop:
-  title: "&5&lMira Shop &8• &fFactions Market"
+  title: "&5&lValkyria Shop &8• &fFactions Market"
   buy-confirmation: true
   buy-confirmation-threshold: 500000.0
   buy-confirmation-seconds: 10
@@ -22,7 +22,7 @@ eco:
   estimated-kills-per-hour-per-spawner: 144.0
 
 messages:
-  prefix: "&5&lMira &8>> &r"
+  prefix: "&5&lValkyria &8>> &r"
   no-permission: "&cYou do not have permission to do that."
   economy-missing: "&cNo Vault economy provider is available."
   bought: "&aBought &f%amount%x %item% &afor &f%price%&a."
@@ -30,4 +30,4 @@ messages:
   insufficient-funds: "&cYou do not have enough money."
   inventory-full: "&cYou do not have enough inventory space."
   nothing-to-sell: "&cYou do not have anything matching that shop item to sell."
-  reloaded: "&aMiraShop reloaded."
+  reloaded: "&aValkyriaShop reloaded."
