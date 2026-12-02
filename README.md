@@ -5,9 +5,9 @@
 | Server target | Java | Final JAR name | Download |
 | --- | --- | --- | --- |
 | **Paper 1.18.2** | 17 | `MiraShop_1.18.2.jar` | [Download 1.18.2 JAR](https://github.com/FiveSOCE/Valkyria-shop/releases/download/dev-1.18.2/MiraShop_1.18.2.jar) |
-| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaShop_1.21.11-26.3.jar` | [Build status](https://github.com/FiveSOCE/Valkyria-shop/actions) |
+| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaShop_1.21.11-26.3.jar` | [Download modern ValkyriaShop JAR](https://github.com/FiveSOCE/Valkyria-shop/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaShop_1.21.11-26.3.jar) |
 
-**Build status:** Rebranded modern build and release verification pending. In-game migration testing remains outstanding.
+**Build status:** Both modern Paper API compilation jobs, baseline build and release download verification passed in [GitHub Actions](https://github.com/FiveSOCE/Valkyria-shop/actions/runs/46854755734). In-game migration testing remains outstanding.
 
 **Installation:** Back up plugin data, remove older JAR copies and install only the build matching your server. Never install both builds together.
 
