@@ -7,7 +7,7 @@
 | **Paper 1.18.2** | 17 | `MiraShop_1.18.2.jar` | [Download 1.18.2 JAR](https://github.com/FiveSOCE/Valkyria-shop/releases/download/dev-1.18.2/MiraShop_1.18.2.jar) |
 | **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaShop_1.21.11-26.3.jar` | [Download modern ValkyriaShop JAR](https://github.com/FiveSOCE/Valkyria-shop/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaShop_1.21.11-26.3.jar) |
 
-**Build status:** Both modern Paper API compilation jobs, baseline build and release download verification passed in [GitHub Actions](https://github.com/FiveSOCE/Valkyria-shop/actions/runs/46854755734). In-game migration testing remains outstanding.
+**Build status:** Previous modern compatibility build passed in [GitHub Actions](https://github.com/FiveSOCE/Valkyria-shop/actions/runs/46854755734). The new search update is tracked in [GitHub Actions](https://github.com/FiveSOCE/Valkyria-shop/actions/runs/47661962654); verify successful publication before installing. In-game testing remains outstanding.
 
 **Installation:** Back up plugin data, remove older JAR copies and install only the build matching your server. Never install both builds together.
 
@@ -39,13 +39,18 @@ ValkyriaShop stores permanent shop sections/items and their base buy/sell prices
 
 Temporary sale events apply runtime price modifiers without rewriting permanent values. A sale can target `all`, `section:<section>` or `item:<item>`, and can independently affect buy/sell pricing according to the configured sale parameters. ValkyriaShop also records transaction analytics, supports economy overview/statistics, spawner ROI information and CSV economy exports. Successful transactions can be consumed by other Mira economy modules.
 
+## Quick item search (modern edition)
+
+Use `/shop <item>` or `/shop search <item>` with item IDs, material names, custom display names, or partial names. A unique match opens the existing transaction menu; multiple matches open a 45-item paginated results inventory. Back returns to the previous results page. Existing section shortcuts such as `/shop spawners` remain available; use `/shop search spawner` to search items instead. For duplicate item IDs, use `/shop <section>/<item>`. Tab completion suggests accessible sections and item IDs. Search does not change catalog prices, sale modifiers or purchase confirmation.
+
 ## Commands
 
 | Command | Permission | What it does |
 | --- | --- | --- |
 | `/shop` | `mirashop.use` | Opens the main ValkyriaShop GUI. |
 | `/shop <section>` | `mirashop.use` + applicable `mirashop.section.*` access | Opens a specific shop section. |
-| `/shop search <item>` | `mirashop.use` | Searches configured shop entries for an item. |
+| `/shop <item>` / `/shop search <item>` | `mirashop.use` + section access | Opens a unique item or paginated search results. |
+| `/shop <section>/<item>` | `mirashop.use` + section access | Opens a matching item within the selected section. |
 | `/sellall hand` | `mirashop.sellall` | Sells eligible items matching the item held in hand. |
 | `/sellall inventory` | `mirashop.sellall` | Sells eligible sellable items from the player's inventory. |
 | `/sellall <material>` | `mirashop.sellall` | Sells matching eligible material/items from inventory. |
