@@ -56,6 +56,7 @@ public final class ShopGuiService {
     }
 
     public void openSection(Player player, ShopSection section) {
+        if (!allowed(player, section.id())) return;
         int rows = Math.max(3, Math.min(6, ((section.items().size() + 6) / 7) + 2));
         int size = rows * 9;
         ShopHolder holder = new ShopHolder(ShopHolder.Type.SECTION, section.id(), "");
@@ -68,8 +69,51 @@ public final class ShopGuiService {
         player.openInventory(inv);
     }
 
+    public void openSearch(Player player, List<ShopHolder.Result> results, int requestedPage) {
+        if (!player.hasPermission("mirashop.use")) return;
+        List<ShopHolder.Result> visible = results.stream().filter(key -> resolve(player, key) != null).toList();
+        int pages = Math.max(1, (visible.size() + 44) / 45);
+        int page = Math.max(0, Math.min(requestedPage, pages - 1));
+        ShopHolder holder = new ShopHolder(ShopHolder.Type.SEARCH, "", "");
+        holder.search(visible, page);
+        Inventory inv = Bukkit.createInventory(holder, 54, Text.c("&5Shop Search &7" + (page + 1) + "/" + pages));
+        holder.bind(inv);
+        for (int i = 0; i < 45 && page * 45 + i < visible.size(); i++) {
+            ShopHolder.Result key = visible.get(page * 45 + i);
+            ShopItem item = resolve(player, key);
+            if (item == null) continue;
+            ItemStack icon = display(item);
+            ItemMeta meta = icon.getItemMeta();
+            var lore = new ArrayList<>(meta.lore());
+            lore.add(Text.c("&7Section: &f" + key.section()));
+            meta.lore(lore);
+            icon.setItemMeta(meta);
+            inv.setItem(i, icon);
+        }
+        if (page > 0) inv.setItem(45, button(Material.ARROW, "&ePrevious Page", List.of()));
+        inv.setItem(49, button(Material.BARRIER, "&cBack to Shop", List.of("&7" + visible.size() + " matches")));
+        if (page + 1 < pages) inv.setItem(53, button(Material.ARROW, "&eNext Page", List.of()));
+        player.openInventory(inv);
+    }
+
+    private boolean allowed(Player player, String section) {
+        return player.hasPermission("mirashop.use") && (player.hasPermission("mirashop.section.*") || player.hasPermission("mirashop.section." + section));
+    }
+
+    private ShopItem resolve(Player player, ShopHolder.Result key) {
+        if (!allowed(player, key.section())) return null;
+        return catalog.section(key.section()).flatMap(section -> section.items().stream()
+                .filter(item -> item.id().equals(key.item()) && (item.canBuy() || item.canSell())).findFirst()).orElse(null);
+    }
+
     public void openTransaction(Player player, String sectionId, ShopItem item) {
+        openTransaction(player, sectionId, item, null);
+    }
+
+    private void openTransaction(Player player, String sectionId, ShopItem item, ShopHolder origin) {
+        if (!allowed(player, sectionId)) return;
         ShopHolder holder = new ShopHolder(ShopHolder.Type.TRANSACTION, sectionId, item.id());
+        if (origin != null) holder.search(origin.results(), origin.page());
         Inventory inv = Bukkit.createInventory(holder, 27, Text.c("&5" + pretty(item.id())));
         holder.bind(inv);
         fill(inv);
@@ -87,6 +131,20 @@ public final class ShopGuiService {
     }
 
     public void handle(Player player, ShopHolder holder, int slot) {
+        if (!player.hasPermission("mirashop.use")) { player.closeInventory(); return; }
+        if (holder.type() == ShopHolder.Type.SEARCH) {
+            if (slot == 49) { openMain(player); return; }
+            if (slot == 45 && holder.page() > 0) { openSearch(player, holder.results(), holder.page() - 1); return; }
+            if (slot == 53 && (holder.page() + 1) * 45 < holder.results().size()) { openSearch(player, holder.results(), holder.page() + 1); return; }
+            int index = holder.page() * 45 + slot;
+            if (slot >= 0 && slot < 45 && index < holder.results().size()) {
+                var key = holder.results().get(index);
+                ShopItem item = resolve(player, key);
+                if (item != null) openTransaction(player, key.section(), item, holder);
+            }
+            return;
+        }
+        if (holder.type() != ShopHolder.Type.MAIN && !allowed(player, holder.section())) { player.closeInventory(); return; }
         if (holder.type() == ShopHolder.Type.MAIN) {
             int index = MAIN_SECTION_SLOTS.indexOf(slot);
             if (index < 0) return;
@@ -115,10 +173,10 @@ public final class ShopGuiService {
             case 14 -> transactions.sell(player, item, 1);
             case 15 -> transactions.sell(player, item, 10);
             case 16 -> transactions.sell(player, item, 64);
-            case 22 -> { openSection(player, section); return; }
+            case 22 -> { if (holder.results().isEmpty()) openSection(player, section); else openSearch(player, holder.results(), holder.page()); return; }
             default -> { return; }
         }
-        openTransaction(player, section.id(), item);
+        openTransaction(player, section.id(), item, holder);
     }
 
     private void requestBuy(Player player, ShopItem item, int amount) {
