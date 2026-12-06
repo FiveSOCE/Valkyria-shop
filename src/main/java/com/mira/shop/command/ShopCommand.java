@@ -33,13 +33,19 @@ public final class ShopCommand implements CommandExecutor {
         boolean explicit = args[0].equalsIgnoreCase("search");
         if (explicit && args.length == 1) { plugin.msg(player, "&eUsage: &f/shop <item>"); return true; }
         String query = normalize(String.join(" ", java.util.Arrays.copyOfRange(args, explicit ? 1 : 0, args.length)));
+        String sectionFilter = "";
+        if (query.contains("/")) {
+            String[] parts = query.split("/", 2);
+            sectionFilter = parts[0]; query = parts[1];
+        }
+        if (query.isBlank()) return true;
         List<Match> exact = new ArrayList<>(), partial = new ArrayList<>();
         for (ShopSection section : catalog.sections()) {
-            if (!allowed(player, section)) continue;
+            if (!allowed(player, section) || !sectionFilter.isEmpty() && !section.id().equalsIgnoreCase(sectionFilter)) continue;
             for (ShopItem item : section.items()) {
                 if (!item.canBuy() && !item.canSell()) continue;
                 String id = normalize(item.id()), material = normalize(item.material().name());
-                if (id.equals(query) || material.equals(query)) exact.add(new Match(section, item));
+                if (id.equals(query) || sectionFilter.isEmpty() && material.equals(query)) exact.add(new Match(section, item));
                 else if (id.contains(query) || material.contains(query)) partial.add(new Match(section, item));
             }
         }
@@ -58,7 +64,7 @@ public final class ShopCommand implements CommandExecutor {
             plugin.msg(player, "&dShop Search &7- &f" + matches.size() + " matches");
             for (Match match : matches.stream().limit(28).toList()) {
                 String id = match.item().id();
-                String commandText = "/shop " + id;
+                String commandText = "/shop " + match.section().id() + "/" + id;
                 player.sendMessage(net.kyori.adventure.text.Component.text(pretty(id) + " [" + match.section().id() + "]")
                     .clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand(commandText)));
             }
