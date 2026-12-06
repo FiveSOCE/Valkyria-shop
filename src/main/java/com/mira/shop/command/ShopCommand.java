@@ -30,40 +30,52 @@ public final class ShopCommand implements CommandExecutor {
         if (!player.hasPermission("mirashop.use")) { plugin.msg(player, plugin.message("no-permission")); return true; }
         if (args.length == 0) { gui.openMain(player); return true; }
 
-        if (args[0].equalsIgnoreCase("search")) {
-            if (args.length < 2) {
-                plugin.msg(player, "&eUsage: &f/shop search <item>");
-                return true;
+        boolean explicit = args[0].equalsIgnoreCase("search");
+        if (explicit && args.length == 1) { plugin.msg(player, "&eUsage: &f/shop <item>"); return true; }
+        String query = normalize(String.join(" ", java.util.Arrays.copyOfRange(args, explicit ? 1 : 0, args.length)));
+        List<Match> exact = new ArrayList<>(), partial = new ArrayList<>();
+        for (ShopSection section : catalog.sections()) {
+            if (!allowed(player, section)) continue;
+            for (ShopItem item : section.items()) {
+                if (!item.canBuy() && !item.canSell()) continue;
+                String id = normalize(item.id()), material = normalize(item.material().name());
+                if (id.equals(query) || material.equals(query)) exact.add(new Match(section, item));
+                else if (id.contains(query) || material.contains(query)) partial.add(new Match(section, item));
             }
-            String query = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length)).toLowerCase(Locale.ROOT).replace(' ', '_');
-            List<String> matches = new ArrayList<>();
-            for (ShopSection section : catalog.sections()) {
-                if (!player.hasPermission("mirashop.section.*") && !player.hasPermission("mirashop.section." + section.id())) continue;
-                for (ShopItem item : section.items()) {
-                    if (!item.id().contains(query) && !item.material().name().toLowerCase(Locale.ROOT).contains(query)) continue;
-                    String mode = item.canBuy() && item.canSell() ? "&eBuy/Sell" : item.canBuy() ? "&aBuy Only" : item.canSell() ? "&cSell Only" : "&7Disabled";
-                    String buy = item.canBuy() ? plugin.money(item.buyPrice()) : "-";
-                    String sell = item.canSell() ? plugin.money(item.sellPrice()) : "-";
-                    matches.add("&d" + pretty(item.id()) + " &7[" + section.displayName() + "&7] " + mode + " &7Buy: &f" + buy + " &7Sell: &f" + sell);
-                }
-            }
-            if (matches.isEmpty()) plugin.msg(player, "&cNo shop items matched &f" + query.replace('_', ' ') + "&c.");
-            else {
-                plugin.msg(player, "&dShop Search &7- &f" + matches.size() + " &7match" + (matches.size() == 1 ? "" : "es"));
-                for (String line : matches.stream().limit(12).toList()) plugin.msg(player, line);
-                if (matches.size() > 12) plugin.msg(player, "&7Showing first 12 matches.");
-            }
+        }
+        List<Match> matches = exact.isEmpty() ? partial : exact;
+        if (matches.size() == 1) {
+            Match match = matches.getFirst();
+            gui.openTransaction(player, match.section().id(), match.item());
             return true;
         }
-
-        ShopSection section = catalog.section(args[0]).orElse(null);
-        if (section == null) { plugin.msg(player, "&cUnknown shop section. Try &f/shop search <item>&c."); return true; }
-        if (!player.hasPermission("mirashop.section.*") && !player.hasPermission("mirashop.section." + section.id())) {
-            plugin.msg(player, plugin.message("no-permission")); return true;
+        if (!explicit && exact.isEmpty() && args.length == 1) {
+            ShopSection section = catalog.section(args[0]).orElse(null);
+            if (section != null && allowed(player, section)) { gui.openSection(player, section); return true; }
         }
-        gui.openSection(player, section);
+        if (matches.isEmpty()) plugin.msg(player, "&cNo accessible shop items matched &f" + query.replace('_', ' ') + "&c.");
+        else {
+            plugin.msg(player, "&dShop Search &7- &f" + matches.size() + " matches");
+            for (Match match : matches.stream().limit(28).toList()) {
+                String id = match.item().id();
+                String commandText = "/shop " + id;
+                player.sendMessage(net.kyori.adventure.text.Component.text(pretty(id) + " [" + match.section().id() + "]")
+                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand(commandText)));
+            }
+            if (matches.size() > 28) plugin.msg(player, "&7Refine your search to see more items.");
+        }
         return true;
     }
+
+    private static boolean allowed(Player player, ShopSection section) {
+        return player.hasPermission("mirashop.section.*") || player.hasPermission("mirashop.section." + section.id());
+    }
+
+    private static String normalize(String value) {
+        return value.trim().toLowerCase(Locale.ROOT).replaceFirst("^minecraft:", "").replaceAll("\\s+", "_");
+    }
+
+    private record Match(ShopSection section, ShopItem item) {}
 
     private static String pretty(String input) {
         StringBuilder out = new StringBuilder();
