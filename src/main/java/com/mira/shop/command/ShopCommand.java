@@ -6,7 +6,9 @@ import com.mira.shop.model.ShopItem;
 import com.mira.shop.model.ShopSection;
 import com.mira.shop.service.ShopCatalog;
 import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.TabExecutor;
+import com.mira.shop.gui.ShopHolder;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -15,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-public final class ShopCommand implements CommandExecutor {
+public final class ShopCommand implements TabExecutor {
     private final MiraShopPlugin plugin;
     private final ShopCatalog catalog;
     private final ShopGuiService gui;
@@ -39,14 +41,19 @@ public final class ShopCommand implements CommandExecutor {
             sectionFilter = parts[0]; query = parts[1];
         }
         if (query.isBlank()) return true;
+        if (!explicit && args.length == 1 && sectionFilter.isEmpty()) {
+            ShopSection section = catalog.section(query).orElse(null);
+            if (section != null && allowed(player, section)) { gui.openSection(player, section); return true; }
+        }
         List<Match> exact = new ArrayList<>(), partial = new ArrayList<>();
         for (ShopSection section : catalog.sections()) {
             if (!allowed(player, section) || !sectionFilter.isEmpty() && !section.id().equalsIgnoreCase(sectionFilter)) continue;
             for (ShopItem item : section.items()) {
                 if (!item.canBuy() && !item.canSell()) continue;
                 String id = normalize(item.id()), material = normalize(item.material().name());
-                if (id.equals(query) || sectionFilter.isEmpty() && material.equals(query)) exact.add(new Match(section, item));
-                else if (id.contains(query) || material.contains(query)) partial.add(new Match(section, item));
+                String name = displayName(item);
+                if (id.equals(query) || material.equals(query) || name.equals(query)) exact.add(new Match(section, item));
+                else if (id.contains(query) || material.contains(query) || name.contains(query)) partial.add(new Match(section, item));
             }
         }
         List<Match> matches = exact.isEmpty() ? partial : exact;
@@ -55,22 +62,35 @@ public final class ShopCommand implements CommandExecutor {
             gui.openTransaction(player, match.section().id(), match.item());
             return true;
         }
-        if (!explicit && exact.isEmpty() && args.length == 1) {
-            ShopSection section = catalog.section(args[0]).orElse(null);
-            if (section != null && allowed(player, section)) { gui.openSection(player, section); return true; }
-        }
         if (matches.isEmpty()) plugin.msg(player, "&cNo accessible shop items matched &f" + query.replace('_', ' ') + "&c.");
-        else {
-            plugin.msg(player, "&dShop Search &7- &f" + matches.size() + " matches");
-            for (Match match : matches.stream().limit(28).toList()) {
-                String id = match.item().id();
-                String commandText = "/shop " + match.section().id() + "/" + id;
-                player.sendMessage(net.kyori.adventure.text.Component.text(pretty(id) + " [" + match.section().id() + "]")
-                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand(commandText)));
-            }
-            if (matches.size() > 28) plugin.msg(player, "&7Refine your search to see more items.");
-        }
+        else gui.openSearch(player, matches.stream().map(match -> new ShopHolder.Result(match.section().id(), match.item().id())).toList(), 0);
         return true;
+    }
+
+    private static String displayName(ShopItem item) {
+        var meta = item.template().getItemMeta();
+        var name = meta.displayName();
+        return name == null ? "" : normalize(PlainTextComponentSerializer.plainText().serialize(name));
+    }
+
+    @Override
+    public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String alias, @NotNull String[] args) {
+        if (!(sender instanceof Player player) || !player.hasPermission("mirashop.use") || args.length == 0) return List.of();
+        boolean explicit = args[0].equalsIgnoreCase("search");
+        if ((!explicit && args.length != 1) || (explicit && args.length != 2)) return List.of();
+        String prefix = normalize(args[args.length - 1]);
+        var options = new java.util.TreeSet<String>();
+        if (!explicit) options.add("search");
+        for (ShopSection section : catalog.sections()) {
+            if (!allowed(player, section)) continue;
+            if (!explicit) options.add(section.id());
+            for (ShopItem item : section.items()) {
+                if (!item.canBuy() && !item.canSell()) continue;
+                options.add(item.id());
+                options.add(section.id() + "/" + item.id());
+            }
+        }
+        return options.stream().filter(option -> normalize(option).startsWith(prefix)).limit(100).toList();
     }
 
     private static boolean allowed(Player player, ShopSection section) {
