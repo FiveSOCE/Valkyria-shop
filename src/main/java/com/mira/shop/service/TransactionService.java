@@ -51,7 +51,7 @@ public final class TransactionService {
             plugin.msg(player, plugin.message("nothing-to-sell"));
             return false;
         }
-        double total = safeTotal(plugin.sales().sellPrice(item), amount);
+        double total = safeTotal(sellPrice(player, item), amount);
         if (total < 0D || !economy.deposit(player, total)) return false;
         remove(player, item, amount);
         plugin.stats().recordSell(item, amount, total);
@@ -78,7 +78,7 @@ public final class TransactionService {
         if (stack == null || stack.getType().isAir()) return false;
         ShopItem item = plugin.catalog().findByStack(stack).orElse(null);
         if (item == null || !isSellableStack(stack, item)) return false;
-        double total = safeTotal(plugin.sales().sellPrice(item), stack.getAmount());
+        double total = safeTotal(sellPrice(player, item), stack.getAmount());
         if (total < 0D || !economy.deposit(player, total)) return false;
         ItemStack sold = stack.clone();
         player.getInventory().setItem(playerSlot, null);
@@ -100,7 +100,7 @@ public final class TransactionService {
             if (stack == null || stack.getType().isAir()) continue;
             ShopItem item = plugin.catalog().findByStack(stack).orElse(null);
             if (item == null || !isSellableStack(stack, item)) continue;
-            double value = safeTotal(plugin.sales().sellPrice(item), stack.getAmount());
+            double value = safeTotal(sellPrice(player, item), stack.getAmount());
             if (value < 0D) continue;
             total += value;
             sold += stack.getAmount();
@@ -113,7 +113,7 @@ public final class TransactionService {
         }
         if (!economy.deposit(player, total)) return;
         player.getInventory().setStorageContents(result);
-        byItem.forEach((item, amount) -> plugin.stats().recordSell(item, amount, plugin.sales().sellPrice(item) * amount));
+        byItem.forEach((item, amount) -> plugin.stats().recordSell(item, amount, sellPrice(player, item) * amount));
         CosmeticsBridge.play(player, "economy_bulk_sale");
         plugin.msg(player, "&aSold &f" + sold + "&a items for &f" + plugin.money(total) + "&a.");
     }
@@ -154,6 +154,25 @@ public final class TransactionService {
             if (left <= 0) return true;
         }
         return false;
+    }
+
+    public double sellPrice(Player player,ShopItem item) {
+        double base=plugin.sales().sellPrice(item);
+        if(base<0||item.customTemplate()||!java.util.Set.of(org.bukkit.Material.WHEAT,org.bukkit.Material.CARROT,org.bukkit.Material.POTATO,org.bukkit.Material.BEETROOT,org.bukkit.Material.NETHER_WART,org.bukkit.Material.COCOA_BEANS).contains(item.material()))return base;
+        var outposts=org.bukkit.Bukkit.getPluginManager().getPlugin("ValkyriaOutposts");
+        if(outposts==null)outposts=org.bukkit.Bukkit.getPluginManager().getPlugin("MiraOutposts");
+        if(outposts==null||!outposts.isEnabled())return base;
+        try {
+            Class<?> type=Class.forName("gg.mira.outposts.MiraOutpostsPlugin$OutpostsApi",true,outposts.getClass().getClassLoader());
+            Object api=org.bukkit.Bukkit.getServicesManager().load(type);
+            if(api==null)return base;
+            Object raw=type.getMethod("playerMultiplier",java.util.UUID.class,String.class).invoke(api,player.getUniqueId(),"crop_sell");
+            if(!(raw instanceof Number n)||!Double.isFinite(n.doubleValue())||n.doubleValue()<1)return base;
+            double boosted=base*n.doubleValue();
+            // Prevent buy/sell arbitrage while retaining boosted sell-only crops.
+            if(item.canBuy())boosted=Math.min(boosted,plugin.sales().buyPrice(item));
+            return Double.isFinite(boosted)?boosted:base;
+        }catch(ReflectiveOperationException|LinkageError ex){return base;}
     }
 
     private static double safeTotal(double price, int amount) {

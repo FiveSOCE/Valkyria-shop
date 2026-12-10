@@ -123,3 +123,6 @@ Useful Nether and End materials were folded into the existing logical sections i
 ## Rebrand compatibility
 
 The old `/mshop` and `/mirashop` aliases, `mirashop.*` permissions and Java pricing APIs remain supported. New `valkyriashop.*` permission aliases grant the corresponding legacy nodes. Existing `plugins/MiraShop/` data is copied without overwriting existing destination files. Back up before migration; do not install both plugin identities.
+
+## Farm Outpost integration
+When ValkyriaOutposts is installed, crop sales receive the owning faction's `crop_sell` multiplier in shop transactions and previews. Applies to wheat, carrots, potatoes, beetroot, nether wart and cocoa beans, not custom templates or unrelated items. Buyable crops are capped at the current purchase price to avoid direct buy/sell arbitrage.

@@ -52,7 +52,7 @@ public final class SellGuiService {
             java.util.ArrayList<net.kyori.adventure.text.Component> lines = lore == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(lore);
             lines.add(Text.c(""));
             lines.add(Text.c("&aClick to sell this stack"));
-            lines.add(Text.c("&7Value: &f" + plugin.money(shopItem.sellPrice() * live.getAmount())));
+            lines.add(Text.c("&7Value: &f" + plugin.money(transactions.sellPrice(player,shopItem) * live.getAmount())));
             meta.lore(lines);
             shown.setItemMeta(meta);
             inv.setItem(guiSlot, shown);

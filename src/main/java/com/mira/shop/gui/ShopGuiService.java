@@ -82,7 +82,7 @@ public final class ShopGuiService {
             ShopHolder.Result key = visible.get(page * 45 + i);
             ShopItem item = resolve(player, key);
             if (item == null) continue;
-            ItemStack icon = display(item);
+            ItemStack icon = display(player, item);
             ItemMeta meta = icon.getItemMeta();
             var lore = new ArrayList<>(meta.lore());
             lore.add(Text.c("&7Section: &f" + key.section()));
@@ -117,9 +117,9 @@ public final class ShopGuiService {
         Inventory inv = Bukkit.createInventory(holder, 27, Text.c("&5" + pretty(item.id())));
         holder.bind(inv);
         fill(inv);
-        inv.setItem(4, display(item));
+        inv.setItem(4, display(player, item));
         double buy = plugin.sales().buyPrice(item);
-        double sell = plugin.sales().sellPrice(item);
+        double sell = transactions.sellPrice(player,item);
         inv.setItem(10, buttonAmount(Material.GOLD_INGOT, 64, "&aBuy 64", List.of("&7Cost: &f" + price(buy, 64, item.canBuy()))));
         inv.setItem(11, buttonAmount(Material.GOLD_INGOT, 10, "&aBuy 10", List.of("&7Cost: &f" + price(buy, 10, item.canBuy()))));
         inv.setItem(12, buttonAmount(Material.GOLD_INGOT, 1, "&aBuy 1", List.of("&7Cost: &f" + price(buy, 1, item.canBuy()))));
@@ -224,7 +224,7 @@ public final class ShopGuiService {
 
     private String price(double unit, int amount, boolean enabled) { return enabled ? plugin.money(unit * amount) : "Disabled"; }
 
-    private ItemStack display(ShopItem item) {
+    private ItemStack display(Player player, ShopItem item) {
         ItemStack shown = item.template().clone();
         shown.setAmount(1);
         ItemMeta meta = shown.getItemMeta();
@@ -234,7 +234,7 @@ public final class ShopGuiService {
         else if (item.canBuy()) lore.add(Text.c("&aMode: &fBuy Only"));
         else if (item.canSell()) lore.add(Text.c("&cMode: &fSell Only"));
         double buy = plugin.sales().buyPrice(item);
-        double sell = plugin.sales().sellPrice(item);
+        double sell = transactions.sellPrice(player,item);
         lore.add(Text.c(item.canBuy() ? "&aBuy: &f" + plugin.money(buy) : "&cNot purchasable"));
         lore.add(Text.c(item.canSell() ? "&cSell: &f" + plugin.money(sell) : "&7Not sellable"));
         var saleList = plugin.sales().salesFor(item);
