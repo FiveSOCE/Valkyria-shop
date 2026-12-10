@@ -64,7 +64,7 @@ public final class ShopGuiService {
         holder.bind(inv);
         fill(inv);
         List<Integer> slots = contentSlots(size);
-        for (int i = 0; i < section.items().size() && i < slots.size(); i++) inv.setItem(slots.get(i), display(section.items().get(i)));
+        for (int i = 0; i < section.items().size() && i < slots.size(); i++) inv.setItem(slots.get(i), display(player, section.items().get(i)));
         inv.setItem(size - 5, button(Material.ARROW, "&cBack", List.of()));
         player.openInventory(inv);
     }
